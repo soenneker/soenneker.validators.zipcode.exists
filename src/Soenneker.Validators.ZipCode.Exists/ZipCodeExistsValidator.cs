@@ -23,7 +23,8 @@ public sealed class ZipCodeExistsValidator : Validator.Validator, IZipCodeExists
     {
         _fileUtil = fileUtil;
         _resourcesPathUtil = resourcesPathUtil;
-        _zipCodesSet = new AsyncSingleton<HashSet<string>>(CreateZipCodesSet);
+        _zipCodesSet = new AsyncSingleton<HashSet<string>>(this,
+            static (state, token) => ((ZipCodeExistsValidator)state).CreateZipCodesSet(token));
     }
 
     private async ValueTask<HashSet<string>> CreateZipCodesSet(CancellationToken token)
