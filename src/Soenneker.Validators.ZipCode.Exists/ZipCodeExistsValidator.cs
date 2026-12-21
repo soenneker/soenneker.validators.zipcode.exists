@@ -40,7 +40,7 @@ public sealed class ZipCodeExistsValidator : Validator.Validator, IZipCodeExists
         if (zipCode.IsNullOrWhiteSpace())
             return false;
 
-        if (zipCode.Length > 5)
+        if (zipCode.Length > 5 && Logger.IsEnabled(LogLevel.Warning))
         {
             Logger.LogWarning("ZipCodes longer than 5 are not supported and are trimmed past 5 characters");
         }
