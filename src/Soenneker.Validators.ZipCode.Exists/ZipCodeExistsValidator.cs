@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
@@ -12,10 +11,9 @@ using Soenneker.Validators.ZipCode.Exists.Abstract;
 
 namespace Soenneker.Validators.ZipCode.Exists;
 
-/// <inheritdoc cref="IZipCodeExistsValidator" />
 public sealed class ZipCodeExistsValidator : Validator.Validator, IZipCodeExistsValidator
 {
-    private readonly AsyncSingleton<HashSet<string>> _zipCodesSet;
+    private readonly AsyncSingleton<ZipCodeIndex> _zipCodes;
     private readonly IFileUtil _fileUtil;
     private readonly IResourcesPathUtil _resourcesPathUtil;
 
@@ -23,16 +21,15 @@ public sealed class ZipCodeExistsValidator : Validator.Validator, IZipCodeExists
     {
         _fileUtil = fileUtil;
         _resourcesPathUtil = resourcesPathUtil;
-        _zipCodesSet = new AsyncSingleton<HashSet<string>>(this,
-            static (state, token) => ((ZipCodeExistsValidator)state).CreateZipCodesSet(token));
+        _zipCodes = new AsyncSingleton<ZipCodeIndex>(this,
+            static (state, token) => ((ZipCodeExistsValidator)state).CreateIndex(token));
     }
 
-    private async ValueTask<HashSet<string>> CreateZipCodesSet(CancellationToken token)
+    private async ValueTask<ZipCodeIndex> CreateIndex(CancellationToken token)
     {
         string path = await _resourcesPathUtil.GetResourceFilePath("zipcodes.txt", token).NoSync();
 
-        return await _fileUtil.ReadToHashSet(path, StringComparer.OrdinalIgnoreCase, cancellationToken: token)
-            .NoSync();
+        return await ZipCodeIndex.Load(_fileUtil, path, token).NoSync();
     }
 
     public async ValueTask<bool> Validate(string zipCode, CancellationToken cancellationToken = default)
@@ -45,23 +42,17 @@ public sealed class ZipCodeExistsValidator : Validator.Validator, IZipCodeExists
             Logger.LogWarning("ZipCodes longer than 5 are not supported and are trimmed past 5 characters");
         }
 
-        HashSet<string> zipCodes = await _zipCodesSet.Get(cancellationToken).NoSync();
-        if (zipCode.Length <= 5)
-            return zipCodes.Contains(zipCode);
-
-        if (zipCodes.TryGetAlternateLookup<ReadOnlySpan<char>>(out var lookup))
-            return lookup.Contains(zipCode.AsSpan(0, 5));
-
-        return zipCodes.Contains(zipCode[..5]);
+        ZipCodeIndex zipCodes = await _zipCodes.Get(cancellationToken).NoSync();
+        return zipCodes.Contains(zipCode);
     }
 
     public ValueTask DisposeAsync()
     {
-        return _zipCodesSet.DisposeAsync();
+        return _zipCodes.DisposeAsync();
     }
 
     public void Dispose()
     {
-        _zipCodesSet.Dispose();
+        _zipCodes.Dispose();
     }
 }

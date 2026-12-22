@@ -1,3 +1,7 @@
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using Soenneker.Utils.Paths.Resources.Abstract;
 using System.Threading;
 using System.Threading.Tasks;
 using AwesomeAssertions;
@@ -15,6 +19,33 @@ public class ZipCodeExistsValidatorTests : HostedUnitTest
     public ZipCodeExistsValidatorTests(Host host) : base(host)
     {
         _validator = Resolve<IZipCodeExistsValidator>(true);
+    }
+
+    [Test]
+    public async ValueTask Matches_the_packaged_snapshot_for_every_five_digit_code(CancellationToken cancellationToken)
+    {
+        var paths = Resolve<IResourcesPathUtil>(true);
+        string path = await paths.GetResourceFilePath("zipcodes.txt", cancellationToken);
+        var codes = new HashSet<string>(await File.ReadAllLinesAsync(path, cancellationToken));
+
+        for (int i = 0; i < 100000; i++)
+        {
+            string code = i.ToString("D5", CultureInfo.InvariantCulture);
+            bool found = await _validator.Validate(code, cancellationToken);
+            if (found != codes.Contains(code))
+                throw new System.InvalidOperationException($"ZIP code lookup disagreed with the snapshot for {code}");
+        }
+    }
+
+    [Test]
+    [Arguments("611")]
+    [Arguments("0611")]
+    [Arguments(" 0611")]
+    [Arguments("0061x")]
+    [Arguments("\uFF10\uFF10\uFF16\uFF11\uFF11")]
+    public async ValueTask Rejects_non_ascii_or_incomplete_codes(string code, CancellationToken cancellationToken)
+    {
+        (await _validator.Validate(code, cancellationToken)).Should().BeFalse();
     }
 
     [Test]
