@@ -48,26 +48,8 @@ internal sealed class ZipCodeIndex
             {
                 for (int i = 0; i < read; i++)
                 {
-                    // Consume a complete record at once. Partial records continue through the byte parser below.
-                    if (digits == 0 && read - i >= 6 && buffer[i + 5] is (byte)'\n' or (byte)'\r')
-                    {
-                        ReadOnlySpan<byte> code = buffer.AsSpan(i, 5);
-                        int a = code[0] - '0';
-                        int b = code[1] - '0';
-                        int c = code[2] - '0';
-                        int d = code[3] - '0';
-                        int e = code[4] - '0';
-                        if ((uint)a <= 9 && (uint)b <= 9 && (uint)c <= 9 && (uint)d <= 9 && (uint)e <= 9)
-                        {
-                            int zip = a * 10000 + b * 1000 + c * 100 + d * 10 + e;
-                            bits[zip >> 3] |= (byte)(1 << (zip & 7));
-                            i += 5;
-                            continue;
-                        }
-                    }
-
-                    int current = buffer[i];
-                    if (current is '\r' or '\n')
+                    int c = buffer[i];
+                    if (c is '\r' or '\n')
                     {
                         if (digits is not (0 or 5))
                             return null;
@@ -77,7 +59,7 @@ internal sealed class ZipCodeIndex
                         continue;
                     }
 
-                    int digit = current - '0';
+                    int digit = c - '0';
                     if ((uint)digit > 9 || digits == 5)
                         return null;
 
