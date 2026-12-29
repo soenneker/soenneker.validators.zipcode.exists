@@ -45,9 +45,9 @@
 
     <ItemGroup>
         <PackageReference Include="Soenneker.Data.ZipCode" Version="4.0.1130" PrivateAssets="analyzers;build" />
-        <PackageReference Include="Soenneker.Utils.File" Version="11.0.2417" />
+        <PackageReference Include="Soenneker.Utils.File" Version="11.0.2418" />
         <PackageReference Include="Soenneker.Validators.Validator" Version="11.0.761" />
-        <PackageReference Include="Soenneker.Utils.Paths.Resources" Version="11.0.391" />
+        <PackageReference Include="Soenneker.Utils.Paths.Resources" Version="11.0.392" />
     </ItemGroup>
     <ItemGroup>
     </ItemGroup>
